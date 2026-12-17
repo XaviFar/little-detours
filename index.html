@@ -149,6 +149,8 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
         <div class="modes" id="modes"></div>
       </div>
       <div class="panel gstack">
+        <div><p class="lab">Difficulty</p><div class="chips" id="diffs"></div><p class="hint" id="diffhint"></p></div>
+        <label class="switch" id="sharerow"><input type="checkbox" id="share"> <span id="sharelab">Two people can get the same one</span></label>
         <div id="countrow"><p class="lab">Photos each</p><div class="chips" id="counts"></div><p class="hint" id="counthint"></p></div>
         <div id="everyrow"><p class="lab">New surprise every</p><div class="chips" id="everys"></div></div>
         <div><p class="lab">Time limit</p><div class="chips" id="times"></div></div>
@@ -411,25 +413,62 @@ async function share(){
 }
 
 // ---------- games (family photowalks) ----------
-const COLOURS=[["Red","#d8321f"],["Orange","#f08a24"],["Yellow","#f2c624"],["Green","#3f9a45"],["Blue","#2f6fd6"],["Purple","#7b4bc4"],["Pink","#ec6fa8"],["Brown","#8a5a35"],["White","#ffffff"],["Black","#151515"],["Grey","#8d8d8d"],["Turquoise","#22b3b0"],["Gold","#c9a227"]];
-const SHAPES=[["Circle",'<circle cx="24" cy="24" r="17"/>'],["Square",'<rect x="8" y="8" width="32" height="32"/>'],["Triangle",'<path d="M24 6 43 40H5z"/>'],["Star",'<path d="M24 5l5.6 12.2 13.3 1.4-10 9 2.8 13.1L24 34l-11.7 6.7 2.8-13.1-10-9 13.3-1.4z"/>'],["Heart",'<path d="M24 41S6 30 6 17a9 9 0 0 1 18-3 9 9 0 0 1 18 3c0 13-18 24-18 24z"/>'],["Spiral",'<path d="M24 24a3 3 0 0 1 6 0 6 6 0 0 1-12 0 9 9 0 0 1 18 0 12 12 0 0 1-24 0 15 15 0 0 1 30 0"/>'],["Arch",'<path d="M8 42V24a16 16 0 0 1 32 0v18"/>'],["Cross",'<path d="M24 6v36M6 24h36"/>'],["Hexagon",'<path d="M24 5l16.5 9.5v19L24 43 7.5 33.5v-19z"/>'],["Zigzag",'<path d="M4 32l8-16 8 16 8-16 8 16 8-16"/>'],["Stripes",'<path d="M8 14h32M8 24h32M8 34h32"/>'],["Arrow",'<path d="M6 24h34M28 12l12 12-12 12"/>']];
-const THEMES=["Faces hiding in things","Something tiny","Reflections","Shadows","Something old","Numbers","Letters and signs","Something funny","Animals or their traces","Doors and windows","Patterns","Something that moves","Looking up","Down at your feet","Something soft","Something rough","Lost and found","Nature in the city","Something that makes a sound","Things in pairs",
- "Something that doesn't belong","Tiny worlds","Hearts hiding in things","Upside down","The oldest thing you can find","The newest thing you can find","Something that smells good","Rainbow bits","Something someone lost","Something taller than everyone","Something smaller than your thumb","Faces in clouds","A secret entrance","Something sparkly","A tiny garden","Something that's broken","Signs of animals","Something the wind is moving","A funny shadow","Your favourite thing today"];
-const LETTERS="ABCDEFGHIJKLMNOPRSTW".split("");
-const OPPOSITES=[["Big","Small"],["Old","New"],["Hard","Soft"],["Light","Dark"],["Rough","Smooth"],["Wet","Dry"],["Natural","Made by people"],["Busy","Calm"],["Straight","Curved"],["High","Low"],["Open","Closed"],["Full","Empty"],["Near","Far"],["Fast","Slow"],["Hot","Cold"],["One","Many"],["Inside","Outside"],["Broken","Whole"],["Colourful","Plain"],["Tall","Short"],["Heavy","Feather-light"],["Loud","Quiet"]];
-const BINGO=["A bench","A bird","A dog","A flower","A street sign","The number 7","A face in something","Something round","A bicycle","A puddle","A big tree","A red door","Street art","Something yellow","A cloud","A long shadow","Stairs","A window with plants","A cat","A clock","The letter A","A heart shape","A ball","A leaf","Something striped","A rock","A hat","A wheel","Something shiny","A light","An arrow","A crack","Something tiny","Something blue","A bin","A flag","A gate","A pattern","Water","A car you'd like"];
-const SURPRISE=["Something red","A shadow","Something tiny","Look up!","Your feet","A reflection","Something round","A face in an object","A texture, close up","Something that moves","A number","Something old","A leaf","The sky","A door","Something funny","Lines","Something soft","Something green","Light and shadow","A pattern","Someone from the walk","Something you never noticed","Something wet","Something tall","A sign","An animal","Something yellow","What's behind you","Something sparkly"];
+// Game content by difficulty: [0] easy (kids), [1] middle, [2] hard.
+// Easy uses [0], Medium uses [0]+[1], Hard uses [1]+[2].
+const DIFF=["Easy","Medium","Hard"];
+const lvPool=(o,d)=>d===0?o[0]:d===1?[...o[0],...o[1]]:[...o[1],...o[2]];
+const COL=[
+ [["Red","#d8321f"],["Orange","#f08a24"],["Yellow","#f2c624"],["Green","#3f9a45"],["Blue","#2f6fd6"],["Pink","#ec6fa8"],["White","#ffffff"],["Black","#151515"]],
+ [["Purple","#7b4bc4"],["Brown","#8a5a35"],["Grey","#8d8d8d"]],
+ [["Turquoise","#22b3b0"],["Gold","#c9a227"],["Silver","#c0c0c8"],["Beige","#d9c7a3"],["Navy","#1f2f5c"],["Lilac","#b9a2dc"],["Maroon","#7a1f2b"],["Olive","#6f7a2a"]]
+];
+const SHP=[
+ [["Circle",'<circle cx="24" cy="24" r="17"/>'],["Square",'<rect x="8" y="8" width="32" height="32"/>'],["Triangle",'<path d="M24 6 43 40H5z"/>'],["Star",'<path d="M24 5l5.6 12.2 13.3 1.4-10 9 2.8 13.1L24 34l-11.7 6.7 2.8-13.1-10-9 13.3-1.4z"/>'],["Heart",'<path d="M24 41S6 30 6 17a9 9 0 0 1 18-3 9 9 0 0 1 18 3c0 13-18 24-18 24z"/>'],["Stripes",'<path d="M8 14h32M8 24h32M8 34h32"/>']],
+ [["Arrow",'<path d="M6 24h34M28 12l12 12-12 12"/>'],["Cross",'<path d="M24 6v36M6 24h36"/>'],["Zigzag",'<path d="M4 32l8-16 8 16 8-16 8 16 8-16"/>']],
+ [["Spiral",'<path d="M24 24a3 3 0 0 1 6 0 6 6 0 0 1-12 0 9 9 0 0 1 18 0 12 12 0 0 1-24 0 15 15 0 0 1 30 0"/>'],["Hexagon",'<path d="M24 5l16.5 9.5v19L24 43 7.5 33.5v-19z"/>'],["Arch",'<path d="M8 42V24a16 16 0 0 1 32 0v18"/>'],["Diamond",'<path d="M24 4 42 24 24 44 6 24z"/>'],["Crescent",'<path d="M30 6a18 18 0 1 0 12 30A14 14 0 1 1 30 6z"/>']]
+];
+const THM=[
+ ["Something tiny","Shadows","Numbers","Something funny","Animals or their traces","Doors and windows","Looking up","Down at your feet","Something soft","Hearts hiding in things","Upside down","Something sparkly","Faces hiding in things","Rainbow bits","Something smaller than your thumb","Something taller than everyone","Signs of animals","A funny shadow","Your favourite thing today","Things in pairs"],
+ ["Reflections","Something old","Letters and signs","Patterns","Something that moves","Something rough","Nature in the city","The oldest thing you can find","The newest thing you can find","A tiny garden","Something that's broken","Faces in clouds","Something the wind is moving","Lost and found"],
+ ["Something that makes a sound","Something that doesn't belong","Tiny worlds","Something that smells good","Something someone lost","A secret entrance","Time passing","Hidden in plain sight","Calm in a busy place","A story without people"]
+];
+const LET=["ABCDFGHLMPRSTW".split(""),"EIKNO".split(""),"JQUVYZ".split("")];
+const OPP=[
+ [["Big","Small"],["Old","New"],["Hard","Soft"],["Light","Dark"],["Wet","Dry"],["Open","Closed"],["Full","Empty"],["High","Low"],["Tall","Short"],["Inside","Outside"],["One","Many"]],
+ [["Rough","Smooth"],["Straight","Curved"],["Near","Far"],["Hot","Cold"],["Broken","Whole"],["Colourful","Plain"]],
+ [["Natural","Made by people"],["Busy","Calm"],["Fast","Slow"],["Heavy","Feather-light"],["Loud","Quiet"],["Happy","Sad"],["Order","Chaos"],["Hidden","Obvious"],["Alone","Together"]]
+];
+const BNG=[
+ ["A bench","A bird","A dog","A flower","A street sign","Something round","A bicycle","A puddle","A big tree","Something yellow","A cloud","Stairs","A cat","A ball","A leaf","A rock","A hat","A wheel","Something blue","A bin","A flag","A gate","Water"],
+ ["The number 7","A face in something","A red door","Street art","A long shadow","A window with plants","A clock","The letter A","A heart shape","Something striped","Something shiny","A light","An arrow","A crack","Something tiny","A pattern","A car you'd like"],
+ ["A reflection of yourself","Three of the same thing","A shadow that looks like something","Something older than you","Something symmetrical","A sign with a funny word","Something upside down","A colour that doesn't belong","Something nobody would notice","Two things that match"]
+];
+const SUR=[
+ ["Something red","Something tiny","Look up!","Your feet","Something round","Something funny","A leaf","The sky","A door","Something soft","Something green","Someone from the walk","An animal","Something yellow","Something tall","A sign"],
+ ["A shadow","A reflection","A face in an object","Something that moves","A number","Something old","Lines","A pattern","Something wet","What's behind you","Something sparkly","A texture, close up"],
+ ["Light and shadow","Something you never noticed","Something lonely","A frame within a frame","Repetition","Something that tells a story","The best detail nearby","Shoot from the ground","Something blurry on purpose","A colour story"]
+];
 const sw=hex=>`<span class="sw" style="background:${hex}"></span>`;
 const shapeSvg=s=>`<svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${s[1]}</svg>`;
-const colourItems=()=>COLOURS.map(c=>({text:"Something "+c[0].toLowerCase(),short:c[0],vis:sw(c[1])}));
-const shapeItems=()=>SHAPES.map(s=>({text:s[0]==="Stripes"?"Stripes":"A "+s[0].toLowerCase(),short:s[0],vis:shapeSvg(s)}));
-const themeItems=()=>THEMES.map(t=>({text:t,short:t,vis:""}));
+const colourItems=d=>lvPool(COL,d).map(c=>({text:"Something "+c[0].toLowerCase(),short:c[0],vis:sw(c[1])}));
+const shapeItems=d=>lvPool(SHP,d).map(s=>({text:s[0]==="Stripes"?"Stripes":(/^[AEIOU]/.test(s[0])?"An ":"A ")+s[0].toLowerCase(),short:s[0],vis:shapeSvg(s)}));
+const themeItems=d=>lvPool(THM,d).map(t=>({text:t,short:t,vis:""}));
+const letterItems=d=>lvPool(LET,d).map(l=>({text:"Things starting with "+l,short:l,vis:`<span class="sw" style="background:#141414;color:#fbfaf7;display:grid;place-items:center;font:800 26px Archivo,sans-serif">${l}</span>`}));
+// Hand out one item per player: all different unless sharing is allowed.
+function handOut(items,n,share){
+ if(share)return Array.from({length:n},()=>items[Math.floor(Math.random()*items.length)]);
+ const s=shuffled(items,Math.random);return Array.from({length:n},(_,i)=>s[i%s.length]);
+}
+function comboItems(d,n,share){
+ const cs=handOut(lvPool(COL,d),n,share),ss=handOut(lvPool(SHP,d),n,share);
+ return cs.map((c,i)=>{const s=ss[i];return {text:"Something "+c[0].toLowerCase(),tw:[s[0]==="Stripes"?"stripes":s[0].toLowerCase()+" shape"],short:c[0]+" "+s[0].toLowerCase(),vis:sw(c[1])+shapeSvg(s)}});
+}
 const MODES={
- colour:{name:"Colour hunt",desc:"Everyone gets a colour",kind:"hunt",pool:colourItems},
- shape:{name:"Shape hunt",desc:"Everyone gets a shape",kind:"hunt",pool:shapeItems},
- theme:{name:"Theme walk",desc:"Everyone gets a theme",kind:"hunt",pool:themeItems},
- letter:{name:"Letter hunt",desc:"Things starting with a letter",kind:"hunt",pool:()=>LETTERS.map(l=>({text:"Things starting with "+l,short:l,vis:`<span class="sw" style="background:#141414;color:#fbfaf7;display:grid;place-items:center;font:800 26px Archivo,sans-serif">${l}</span>`}))},
- combo:{name:"Colour + shape",desc:"Harder: both at once",kind:"hunt",pool:()=>{const r=[],cs=shuffled(COLOURS,Math.random),ss=shuffled(SHAPES,Math.random);for(let i=0;i<Math.min(cs.length,ss.length);i++){const c=cs[i],s=ss[i];r.push({text:"Something "+c[0].toLowerCase(),tw:[s[0].toLowerCase()+" shape"],short:c[0]+" "+s[0].toLowerCase(),vis:sw(c[1])+shapeSvg(s)})}return r}},
+ colour:{name:"Colour hunt",desc:"Everyone gets a colour",kind:"hunt",noun:"colour",items:colourItems},
+ shape:{name:"Shape hunt",desc:"Everyone gets a shape",kind:"hunt",noun:"shape",items:shapeItems},
+ theme:{name:"Theme walk",desc:"Everyone gets a theme",kind:"hunt",noun:"theme",items:themeItems},
+ letter:{name:"Letter hunt",desc:"Things starting with a letter",kind:"hunt",noun:"letter",items:letterItems},
+ combo:{name:"Colour + shape",desc:"Both at once",kind:"hunt",noun:"colour or shape"},
  same:{name:"Same dare",desc:"Everyone shoots the same thing",kind:"same"},
  bingo:{name:"Photo bingo",desc:"Fill a 3×3 card, first line wins",kind:"bingo"},
  opp:{name:"Opposites",desc:"Find both sides of a pair",kind:"opp"},
@@ -438,7 +477,7 @@ const MODES={
 const TIMES=[[0,"No limit"],[15,"15 min"],[30,"30 min"],[45,"45 min"],[60,"1 hour"],[90,"1½ hours"]];
 const COUNTS=[1,2,3,4,5,6,9];
 const EVERYS=[5,10,15];
-let names=ls.get("pd-names",[]),gmode=ls.get("pd-gmode","colour"),gtime=ls.get("pd-gtime",30),gcount=ls.get("pd-gcount",1),gevery=ls.get("pd-gevery",10);
+let names=ls.get("pd-names",[]),gmode=ls.get("pd-gmode","colour"),gtime=ls.get("pd-gtime",30),gcount=ls.get("pd-gcount",1),gevery=ls.get("pd-gevery",10),gdiff=ls.get("pd-gdiff",1),gshare=ls.get("pd-gshare",false);
 let game=ls.get("pd-game",null),openIdx=-1,tick=null,pendingSlot=null,armed=null;
 if(!MODES[gmode])gmode="colour";if(game&&!game.v)game=null;
 const kindOf=m=>MODES[m].kind;
@@ -448,6 +487,11 @@ function renderSetup(){
  const k=kindOf(gmode);
  $("names").innerHTML=names.length?names.map((n,i)=>`<span class="name">${esc(n)}<button data-rm="${i}" aria-label="Remove ${esc(n)}">×</button></span>`).join(""):`<span class="sub">Add everyone who's coming, kids included.</span>`;
  $("modes").innerHTML=Object.entries(MODES).map(([key,m])=>`<button class="mode" data-m="${key}" aria-pressed="${key===gmode}"><b>${m.name}</b><span>${m.desc}</span></button>`).join("");
+ $("diffs").innerHTML=DIFF.map((l,v)=>`<button data-d="${v}" aria-pressed="${v===gdiff}">${l}${v===0?" (kids)":""}</button>`).join("");
+ $("diffhint").textContent=diffHint(gmode,gdiff);
+ $("sharerow").hidden=k!=="hunt";
+ $("sharelab").textContent="Two people can get the same "+(MODES[gmode].noun||"one");
+ $("share").checked=gshare;
  $("countrow").hidden=!(k==="hunt"||k==="same");
  $("counts").innerHTML=COUNTS.map(v=>`<button data-c="${v}" aria-pressed="${v===gcount}">${v}</button>`).join("");
  $("counthint").textContent=gcount>1?`Each person shoots ${gcount} photos of their assignment, and they become one collage print.`:"";
@@ -463,13 +507,14 @@ function deal(again){
  const m=MODES[gmode],k=m.kind,prev=game;
  if(prev)dropSlots("slot:"+prev.id+":");
  const keep=again&&prev;
- game={v:2,id:Date.now(),mode:gmode,kind:k,secret:(k==="hunt"||k==="opp")&&$("secret").checked,count:(k==="hunt"||k==="same")?gcount:1,
+ const share=k==="hunt"&&gshare,d=gdiff,n=names.length;
+ game={v:2,id:Date.now(),mode:gmode,kind:k,diff:d,share,secret:(k==="hunt"||k==="opp")&&$("secret").checked,count:(k==="hunt"||k==="same")?gcount:1,
   every:gevery,start:keep?prev.start:Date.now(),end:keep?prev.end:(gtime?Date.now()+gtime*60000:null),buzzed:keep?prev.buzzed:false,seen:{},bingo:{},full:{},round:0};
- if(k==="hunt"){const pool=shuffled(m.pool(),Math.random);game.players=names.map((n,i)=>({name:n,item:pool[i%pool.length]}))}
- else if(k==="same"){const pool=shuffled([...themeItems(),...colourItems(),...shapeItems()],Math.random);game.players=names.map(n=>({name:n,item:pool[0]}));game.same=pool[0]}
- else if(k==="bingo"){game.players=names.map(n=>({name:n,item:{text:"Photo bingo",short:"bingo"},slots:shuffled(BINGO,Math.random).slice(0,9)}))}
- else if(k==="opp"){const pool=shuffled(OPPOSITES,Math.random);game.players=names.map((n,i)=>{const p=pool[i%pool.length];return {name:n,item:{text:p[0]+" & "+p[1].toLowerCase(),short:p[0]+" / "+p[1]},slots:[p[0],p[1]]}})}
- else if(k==="surprise"){game.prompts=shuffled(SURPRISE,Math.random);game.players=names.map(n=>({name:n,item:{text:"Surprise prompts",short:"surprise"}}))}
+ if(k==="hunt"){const its=gmode==="combo"?comboItems(d,n,share):handOut(m.items(d),n,share);game.players=names.map((nm,i)=>({name:nm,item:its[i]}))}
+ else if(k==="same"){const pool=shuffled([...themeItems(d),...colourItems(d),...shapeItems(d)],Math.random);game.players=names.map(nm=>({name:nm,item:pool[0]}));game.same=pool[0]}
+ else if(k==="bingo"){game.players=names.map(nm=>({name:nm,item:{text:"Photo bingo",short:"bingo"},slots:shuffled(lvPool(BNG,d),Math.random).slice(0,9)}))}
+ else if(k==="opp"){const its=handOut(lvPool(OPP,d),n,false);game.players=names.map((nm,i)=>{const p=its[i];return {name:nm,item:{text:p[0]+" & "+p[1].toLowerCase(),short:p[0]+" / "+p[1]},slots:[p[0],p[1]]}})}
+ else if(k==="surprise"){game.prompts=shuffled(lvPool(SUR,d),Math.random);game.players=names.map(n=>({name:n,item:{text:"Surprise prompts",short:"surprise"}}))}
  if(game.count>1)game.players.forEach(p=>p.slots=Array.from({length:game.count},(_,j)=>"Photo "+(j+1)));
  saveGame();openIdx=-1;renderGame();
 }
@@ -489,7 +534,7 @@ function gameDare(i){
  if(game.kind==="bingo")tw=[game.bingo[i]?(game.full[i]?"Full house!":"BINGO!"):n+" of 9 squares"];
  else if(game.kind==="surprise")tw=[n+" mini-dare"+(n===1?"":"s")];
  else if(game.count>1)tw.push(n+" photos");
- return {key:printKey(i),kind:"Game",cat:m.name,text,tw,tag:"Photowalk · "+m.name+" · "+p.name,collage:!!slotLabels(i)};
+ return {key:printKey(i),kind:"Game",cat:m.name,text,tw,tag:"Photowalk · "+m.name+" · "+DIFF[game.diff??1]+" · "+p.name,collage:!!slotLabels(i)};
 }
 function slotsHTML(i){
  const L=slotLabels(i);if(!L)return "";
@@ -502,7 +547,7 @@ function renderGame(){
  if(!on){renderSetup();clearInterval(tick);tick=null;return}
  const m=MODES[game.mode],k=game.kind;
  $("gtitle").textContent=m.name;
- $("gsub").textContent=game.players.length+(game.players.length>1?" players":" player")+(game.secret?" · secret":"")+(game.count>1?" · "+game.count+" photos each":"");
+ $("gsub").textContent=DIFF[game.diff??1]+" · "+game.players.length+(game.players.length>1?" players":" player")+(game.share?" · can share":"")+(game.secret?" · secret":"")+(game.count>1?" · "+game.count+" photos each":"");
  const bd=$("bigdare");
  if(k==="same"){bd.hidden=false;bd.innerHTML=`<div class="lvl">Everyone’s dare</div><div class="what" style="display:flex;align-items:center;gap:12px">${game.same.vis||""}<p class="dare">${esc(game.same.text)}</p></div>`}
  else if(k==="surprise"){const r=roundsNow();bd.hidden=false;bd.innerHTML=`<div class="lvl">Surprise ${r}${game.end?" of "+totalRounds():""} · everyone</div><p class="dare">${esc(game.prompts[r-1])}</p><p class="prog" id="nextr"></p>`}
@@ -580,7 +625,7 @@ async function sendGame(){
  else if(k==="bingo")body=game.players.map(p=>p.name+": "+p.slots.join(", ")).join("\n");
  else if(k==="surprise")body="A new mini-dare every "+game.every+" min for: "+game.players.map(p=>p.name).join(", ");
  else body=game.players.map(p=>p.name+": "+p.item.short).join("\n")+(game.count>1?"\n("+game.count+" photos each)":"");
- const txt="📷 Little Detours photowalk: "+m.name+(game.end?" (finish "+new Date(game.end).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+")":"")+"\n"+body;
+ const txt="📷 Little Detours photowalk: "+m.name+" ("+DIFF[game.diff??1]+")"+(game.end?" (finish "+new Date(game.end).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+")":"")+"\n"+body;
  if(navigator.share){try{await navigator.share({text:txt});return}catch(e){if(e&&e.name==="AbortError")return}}
  try{await navigator.clipboard.writeText(txt);$("pnote").textContent="Copied. Paste it into your family chat."}catch(e){$("pnote").textContent=txt}
 }
@@ -606,6 +651,13 @@ $("times").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(
 $("counts").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;gcount=+b.dataset.c;ls.set("pd-gcount",gcount);renderSetup()});
 $("everys").addEventListener("click",e=>{const b=e.target.closest("[data-e]");if(!b)return;gevery=+b.dataset.e;ls.set("pd-gevery",gevery);renderSetup()});
 $("secret").addEventListener("change",e=>ls.set("pd-secret",e.target.checked));
+$("diffs").addEventListener("click",e=>{const b=e.target.closest("[data-d]");if(!b)return;gdiff=+b.dataset.d;ls.set("pd-gdiff",gdiff);renderSetup()});
+$("share").addEventListener("change",e=>{gshare=e.target.checked;ls.set("pd-gshare",gshare)});
+function diffHint(mode,d){
+ const k=MODES[mode].kind;
+ const ex={colour:["red, blue, yellow, pink…","the full mix of colours","tricky shades like navy, lilac, olive"],shape:["circle, square, star, heart…","adds arrows, crosses, zigzags","spirals, hexagons, crescents…"],theme:["simple things kids spot fast","everyday themes","more abstract ideas"],letter:["easy letters like B, M, S","most letters","hard ones like J, Q, Z"],combo:["easy colours and shapes","the full mix","tricky shades and shapes"],same:["simple things kids spot fast","a mix of everything","trickier ideas"],bingo:["dogs, flowers, puddles…","adds clocks, cracks, street art","reflections, look-alike shadows…"],opp:["big/small, wet/dry, open/closed","adds rough/smooth, near/far","loud/quiet, order/chaos…"],surprise:["quick, simple prompts","a mix","more creative prompts"]}[mode];
+ return ex?DIFF[d]+": "+ex[d]+(ex[d].endsWith("…")?"":"."):"";
+}
 $("deal").addEventListener("click",()=>deal(false));
 $("redeal").addEventListener("click",e=>twoTap(e.currentTarget,"Deal again",()=>deal(true)));
 $("gend").addEventListener("click",e=>twoTap(e.currentTarget,"New game",()=>{dropSlots("slot:"+game.id+":");game=null;saveGame();renderGame()}));

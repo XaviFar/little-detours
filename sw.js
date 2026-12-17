@@ -1,5 +1,5 @@
 // Little Detours offline cache: app files up front, Google Fonts as they load.
-const CACHE = "little-detours-v2";
+const CACHE = "little-detours-v3";
 const APP = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
 
 self.addEventListener("install", e => {
